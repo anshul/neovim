@@ -123,5 +123,5 @@ require('todo-comments').setup {
   merge_keywords = true,
   gui_style = { bg = 'BOLD', fg = 'NONE' },
   highlight = { before = '', after = 'fg', keyword = 'wide' },
-  keywords = { QUESTION = { icon = '' } },
+  keywords = { QUESTION = { icon = '' } },
 }

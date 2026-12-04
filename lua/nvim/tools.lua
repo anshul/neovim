@@ -319,7 +319,7 @@ require('lze').load {
       require('render-markdown').setup {
         preset = 'obsidian',
         heading = {
-          icons = { ' ', ' ', ' ', ' ', ' ', ' ' },
+          icons = { ' ', ' ', ' ', ' ', ' ', ' ' },
           position = 'inline',
           width = 'block',
           left_pad = 2,
@@ -350,7 +350,7 @@ require('lze').load {
       { '<leader>cx', '<cmd>ClaudeCodeDiffDeny<cr>', desc = 'Reject Claude diff' },
     },
     after = function()
-      require('claudecode').setup { terminal = { provider = 'native' } }
+      require('claudecode').setup { log_level = 'warn', terminal = { provider = 'native' } }
     end,
   },
   {

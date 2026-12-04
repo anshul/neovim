@@ -9,7 +9,10 @@ inputs: {
 in {
   imports = [wlib.wrapperModules.neovim];
 
-  config.settings.config_directory = ./.;
+  config.settings.config_directory = "${lib.fileset.toSource {
+    root = ./.;
+    fileset = lib.fileset.unions [./init.lua ./lua];
+  }}";
   config.settings.aliases = ["vim"];
   config.info.nixpkgs = "${pkgs.path}";
   config.hosts.python3.nvim-host.enable = false;

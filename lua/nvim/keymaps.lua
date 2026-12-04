@@ -85,7 +85,7 @@ map('n', '<D-S-C>', '"+y', { desc = 'Copy to global clipboard' })
 map('v', '<D-S-C>', '"+y', { desc = 'Copy to global clipboard' })
 
 map('n', 'gd', vim.lsp.buf.definition, { desc = 'Goto definition' })
-map('n', 'gD', vim.lsp.buf.declaration, { desc = 'Goto declaration' })
+map('n', 'gD', vim.lsp.buf.references, { desc = 'Goto references' })
 map('n', 'gt', vim.lsp.buf.type_definition, { desc = 'Goto type definition' })
 map('n', 'gi', vim.lsp.buf.implementation, { desc = 'Goto implementation' })
 map('n', ']d', function()

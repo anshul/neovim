@@ -9,7 +9,7 @@ for name in pairs(require 'nvim.lsp') do
 end
 
 for _, name in ipairs(vim.fn.readdir(dir)) do
-  vim.cmd.edit(vim.fn.fnameescape(dir .. '/' .. name))
+  vim.cmd('silent edit ' .. vim.fn.fnameescape(dir .. '/' .. name))
   local buf = vim.api.nvim_get_current_buf()
   vim.wait(50)
   if not vim.treesitter.highlighter.active[buf] then
@@ -75,5 +75,3 @@ if #failures > 0 then
   io.stderr:write(table.concat(failures, '\n') .. '\n')
   vim.cmd 'cquit 1'
 end
-print 'smoke ok'
-vim.cmd 'qa!'

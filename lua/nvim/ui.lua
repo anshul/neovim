@@ -11,6 +11,10 @@ do
   local log_file = vim.fn.stdpath 'state' .. '/notify.log'
   local level_names = { 'TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR' }
   vim.notify = function(msg, level, opts)
+    msg = tostring(msg)
+    if type(level) == 'string' then
+      level = vim.log.levels[level:upper()]
+    end
     local file = io.open(log_file, 'a')
     if file then
       file:write(string.format('[%s] %s: %s\n', os.date '%Y-%m-%d %H:%M:%S', level_names[(level or 2) + 1] or 'INFO', msg))
@@ -25,10 +29,10 @@ vim.diagnostic.config {
   update_in_insert = false,
   signs = {
     text = {
-      [vim.diagnostic.severity.ERROR] = '',
-      [vim.diagnostic.severity.WARN] = '',
-      [vim.diagnostic.severity.INFO] = '',
-      [vim.diagnostic.severity.HINT] = '',
+      [vim.diagnostic.severity.ERROR] = '',
+      [vim.diagnostic.severity.WARN] = '',
+      [vim.diagnostic.severity.INFO] = '',
+      [vim.diagnostic.severity.HINT] = '',
     },
   },
   underline = true,
@@ -129,11 +133,11 @@ require('slimline').setup {
   sep = { hide = { first = false, last = false }, left = '', right = '' },
   configs = {
     mode = { verbose = true },
-    path = { directory = true, icons = { folder = ' ', modified = '', read_only = '' } },
-    git = { icons = { branch = '', added = ' ', modified = ' ', removed = ' ' } },
-    diagnostics = { verbose = true, icons = { ERROR = ' ', WARN = ' ', HINT = ' ', INFO = ' ' } },
+    path = { directory = true, icons = { folder = ' ', modified = '', read_only = '' } },
+    git = { icons = { branch = '', added = ' ', modified = ' ', removed = ' ' } },
+    diagnostics = { verbose = true, icons = { ERROR = ' ', WARN = ' ', HINT = ' ', INFO = ' ' } },
     filetype_lsp = {},
-    progress = { follow = 'mode', column = false, icon = ' ' },
+    progress = { follow = 'mode', column = false, icon = ' ' },
     recording = { hl = { primary = 'Error' }, icon = '󰻂 ' },
   },
 }

@@ -56,7 +56,7 @@
     overlays.default = final: _: {nvim = wrapper.config.wrap {pkgs = final;};};
 
     nixosModules.default = wrappers.lib.getInstallModule {
-      name = "neovim";
+      name = "nvim";
       value = module;
     };
     homeModules.default = self.nixosModules.default;
@@ -67,7 +67,12 @@
         export HOME=$TMPDIR XDG_CONFIG_HOME=$TMPDIR/config XDG_DATA_HOME=$TMPDIR/data XDG_STATE_HOME=$TMPDIR/state XDG_CACHE_HOME=$TMPDIR/cache
         cp -r ${./tests/fixtures} fixtures
         chmod -R u+w fixtures
-        SMOKE_DIR=fixtures nvim --headless -c 'luafile ${./tests/smoke.lua}'
+        SMOKE_DIR=fixtures nvim --headless -c 'luafile ${./tests/smoke.lua}' -c 'qa!' 2> stderr
+        if [ -s stderr ]; then cat stderr; exit 1; fi
+        nvim --headless --startuptime startup.log -c 'qa!'
+        ms=$(awk '/NVIM STARTED/ {print int($1)}' startup.log)
+        echo "startup: ''${ms:-none} ms"
+        if [ -z "$ms" ] || [ "$ms" -ge 500 ]; then exit 1; fi
         touch $out
       '';
     });

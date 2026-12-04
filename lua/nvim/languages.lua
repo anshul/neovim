@@ -71,7 +71,7 @@ vim.api.nvim_create_autocmd('FileType', {
     end
     map('<leader>mc', '<cmd>terminal mix compile<cr>', 'Mix compile')
     map('<leader>mt', '<cmd>terminal mix test<cr>', 'Mix test')
-    map('<leader>md', '<cmd>terminal mix deps.get<cr>', 'Mix deps.get')
+    map('<leader>mD', '<cmd>terminal mix deps.get<cr>', 'Mix deps.get')
     map('<leader>mf', '<cmd>terminal mix format<cr>', 'Mix format')
     map('<leader>tt', function()
       require('neotest').run.run()

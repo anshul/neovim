@@ -1,5 +1,17 @@
 local nixpkgs = require(vim.g.nix_info_plugin_name)(nil, 'info', 'nixpkgs')
 
+local function bundles_ruby_lsp(root)
+  for _, name in ipairs { 'Gemfile.lock', 'Gemfile' } do
+    local file = io.open(root .. '/' .. name)
+    if file then
+      local found = file:read('*a'):find('ruby-lsp', 1, true)
+      file:close()
+      return found ~= nil
+    end
+  end
+  return false
+end
+
 local servers = {
   lua_ls = {
     settings = {
@@ -18,15 +30,15 @@ local servers = {
   },
   expert = {},
   ruby_lsp = {
-    cmd = function(dispatchers, config)
-      local root = config and config.root_dir
-      local lock = root and io.open(root .. '/Gemfile.lock')
-      local bundled = lock and lock:read('*a'):find('ruby-lsp', 1, true)
-      if lock then
-        lock:close()
+    root_dir = function(bufnr, on_dir)
+      local root = vim.fs.root(bufnr, { 'Gemfile', '.git' })
+      if root and (bundles_ruby_lsp(root) or vim.fn.executable 'ruby-lsp' == 1) then
+        on_dir(root)
       end
-      local cmd = (bundled or vim.fn.executable 'ruby-lsp' == 0) and { 'bundle', 'exec', 'ruby-lsp' } or { 'ruby-lsp' }
-      return vim.lsp.rpc.start(cmd, dispatchers, config and config.root_dir and { cwd = config.cmd_cwd or config.root_dir })
+    end,
+    cmd = function(dispatchers, config)
+      local cmd = bundles_ruby_lsp(config.root_dir) and { 'bundle', 'exec', 'ruby-lsp' } or { 'ruby-lsp' }
+      return vim.lsp.rpc.start(cmd, dispatchers, { cwd = config.cmd_cwd or config.root_dir })
     end,
   },
   vtsls = {},
@@ -55,14 +67,10 @@ vim.lsp.config('*', {
   capabilities = require('blink.cmp').get_lsp_capabilities({}, true),
 })
 
-local requires = { ruby_lsp = { 'ruby-lsp', 'bundle' }, gopls = { 'go' } }
+local requires = { gopls = 'go' }
 for name, config in pairs(servers) do
   vim.lsp.config(name, config)
-  local found = not requires[name]
-  for _, bin in ipairs(requires[name] or {}) do
-    found = found or vim.fn.executable(bin) == 1
-  end
-  if found then
+  if not requires[name] or vim.fn.executable(requires[name]) == 1 then
     vim.lsp.enable(name)
   end
 end
@@ -120,7 +128,7 @@ require('lint').linters_by_ft = {
   css = { 'stylelint' },
   scss = { 'stylelint' },
   dockerfile = { 'hadolint' },
-  elixir = { 'credo' },
+  elixir = vim.fn.executable 'mix' == 1 and { 'credo' } or nil,
 }
 vim.api.nvim_create_autocmd('BufWritePost', {
   callback = function()
