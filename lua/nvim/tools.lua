@@ -62,21 +62,47 @@ function M.git_browse()
 end
 
 function M.rename_file()
-  local old = vim.api.nvim_buf_get_name(0)
+  local buf = vim.api.nvim_get_current_buf()
+  local old = vim.api.nvim_buf_get_name(buf)
   vim.ui.input({ prompt = 'New name: ', default = old, completion = 'file' }, function(new)
-    if not new or new == '' or new == old then
+    if not new or new == '' then
+      return
+    end
+    new = vim.fn.fnamemodify(new, ':p')
+    if new == old then
       return
     end
     if vim.uv.fs_stat(new) then
       vim.notify('Already exists: ' .. new, vim.log.levels.ERROR)
       return
     end
+    if vim.bo[buf].modified then
+      vim.cmd.write()
+    end
+    local params = { files = { { oldUri = vim.uri_from_fname(old), newUri = vim.uri_from_fname(new) } } }
+    local clients = vim.lsp.get_clients { bufnr = buf }
+    for _, client in ipairs(clients) do
+      if client:supports_method 'workspace/willRenameFiles' then
+        local response = client:request_sync('workspace/willRenameFiles', params, 2000, buf)
+        if response and response.result then
+          vim.lsp.util.apply_workspace_edit(response.result, client.offset_encoding)
+        end
+      end
+    end
     vim.fn.mkdir(vim.fs.dirname(new), 'p')
-    vim.cmd.saveas(vim.fn.fnameescape(new))
-    vim.fn.delete(old)
-    local old_buf = vim.fn.bufnr(old)
-    if old_buf ~= -1 then
-      vim.api.nvim_buf_delete(old_buf, { force = true })
+    local ok, err = vim.uv.fs_rename(old, new)
+    if not ok then
+      vim.notify('Rename failed: ' .. err, vim.log.levels.ERROR)
+      return
+    end
+    vim.api.nvim_buf_set_name(buf, new)
+    vim.api.nvim_buf_call(buf, function()
+      vim.cmd 'silent edit!'
+    end)
+    for _, client in ipairs(clients) do
+      if client:supports_method 'workspace/didRenameFiles' then
+        client:notify('workspace/didRenameFiles', params)
+      end
     end
   end)
 end
@@ -95,6 +121,10 @@ function M.scratch()
       default = function(selected)
         local name = selected[1] == '[new]' and os.date '%Y-%m-%d-%H%M%S.md' or selected[1]
         vim.cmd('botright split ' .. vim.fn.fnameescape(dir .. '/' .. name))
+        vim.api.nvim_create_autocmd({ 'BufHidden', 'BufLeave' }, {
+          buffer = 0,
+          command = 'silent! update',
+        })
       end,
     },
   })

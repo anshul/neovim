@@ -53,12 +53,20 @@ vim.api.nvim_create_autocmd('FileType', {
     map('<leader>mt', '<cmd>terminal mix test<cr>', 'Mix test')
     map('<leader>md', '<cmd>terminal mix deps.get<cr>', 'Mix deps.get')
     map('<leader>mf', '<cmd>terminal mix format<cr>', 'Mix format')
-    map('<leader>tt', function()
-      vim.cmd.terminal(('mix test %s:%d'):format(vim.fn.expand '%', vim.fn.line '.'))
-    end, 'Run nearest test')
-    map('<leader>tf', function()
-      vim.cmd.terminal('mix test ' .. vim.fn.expand '%')
-    end, 'Run file tests')
+    local mix_test = function(with_line)
+      return function()
+        local file = vim.api.nvim_buf_get_name(args.buf)
+        local root = vim.fs.root(args.buf, 'mix.exs') or vim.fn.getcwd()
+        local target = vim.fs.relpath(root, file) or file
+        if with_line then
+          target = target .. ':' .. vim.fn.line '.'
+        end
+        vim.cmd 'botright split | enew'
+        vim.fn.jobstart({ 'mix', 'test', target }, { term = true, cwd = root })
+      end
+    end
+    map('<leader>tt', mix_test(true), 'Run nearest test')
+    map('<leader>tf', mix_test(false), 'Run file tests')
     map('<leader>ts', '<cmd>terminal mix test --failed<cr>', 'Rerun failed tests')
   end,
 })

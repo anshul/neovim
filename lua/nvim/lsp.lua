@@ -20,7 +20,13 @@ local servers = {
   expert = {},
   ruby_lsp = {
     cmd = function(dispatchers, config)
-      local cmd = vim.fn.executable 'ruby-lsp' == 1 and { 'ruby-lsp' } or { 'bundle', 'exec', 'ruby-lsp' }
+      local root = config and config.root_dir
+      local lock = root and io.open(root .. '/Gemfile.lock')
+      local bundled = lock and lock:read('*a'):find('ruby-lsp', 1, true)
+      if lock then
+        lock:close()
+      end
+      local cmd = (bundled or vim.fn.executable 'ruby-lsp' == 0) and { 'bundle', 'exec', 'ruby-lsp' } or { 'ruby-lsp' }
       return vim.lsp.rpc.start(cmd, dispatchers, config and config.root_dir and { cwd = config.cmd_cwd or config.root_dir })
     end,
   },

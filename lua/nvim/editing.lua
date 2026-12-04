@@ -5,6 +5,7 @@ require('mini.operators').setup { exchange = { prefix = 'ge' }, sort = { prefix 
 require('mini.pairs').setup {}
 require('mini.bufremove').setup {}
 require('mini.misc').setup {}
+require('ts-comments').setup {}
 
 require('better_escape').setup {
   default_mappings = false,
@@ -81,15 +82,17 @@ end, { desc = 'Open oil' })
 
 local function comment_insert(key)
   return function()
-    local left, right = vim.bo.commentstring:match '^(.-)%%s(.-)$'
+    local row = vim.api.nvim_win_get_cursor(0)[1]
+    local line = vim.api.nvim_get_current_line()
+    vim.api.nvim_win_set_cursor(0, { row, key == 'A' and math.max(#line - 1, 0) or #line:match '^%s*' })
+    local cs = vim.filetype.get_option(vim.bo.filetype, 'commentstring')
+    local left, right = (cs ~= '' and cs or vim.bo.commentstring):match '^(.-)%%s(.-)$'
     if not left then
       return
     end
     left = left:gsub('%s*$', '') .. ' '
     right = right:gsub('^%s*', '')
     right = right ~= '' and ' ' .. right or ''
-    local row = vim.api.nvim_win_get_cursor(0)[1]
-    local line = vim.api.nvim_get_current_line()
     if key == 'A' then
       vim.api.nvim_set_current_line(line .. ' ' .. left .. right)
       vim.api.nvim_win_set_cursor(0, { row, #line + 1 + #left })
