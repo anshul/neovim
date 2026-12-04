@@ -1,1 +1,2 @@
-require 'nvim.ai.claude-code'
+require 'nvim.ai.completion'
+require 'nvim.ai.claude'
