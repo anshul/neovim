@@ -16,10 +16,6 @@ map('n', '<Leader>ws', '<cmd>split<CR>', { desc = 'Horizontal split' })
 map('n', '<Leader>wm', function()
   MiniMisc.zoom()
 end, { desc = 'Window maximize toggle' })
-map('n', '<C-h>', '<C-w>h', { desc = 'Move to the window on the left' })
-map('n', '<C-j>', '<C-w>j', { desc = 'Move to the window below' })
-map('n', '<C-k>', '<C-w>k', { desc = 'Move to the window above' })
-map('n', '<C-l>', '<C-w>l', { desc = 'Move to the window on the right' })
 map('n', '<C-Up>', '<cmd>resize +4<CR>', { desc = 'Increase window height' })
 map('n', '<C-Down>', '<cmd>resize -4<CR>', { desc = 'Decrease window height' })
 map('n', '<C-Left>', '<cmd>vertical resize +4<CR>', { desc = 'Increase window width' })
@@ -172,10 +168,14 @@ map('n', '<leader>no', '<cmd>Obsidian toc<cr>', { desc = 'Obsidian table of cont
 map('n', '<leader>ns', tools.scratch, { desc = 'Scratch buffer' })
 
 map('n', '<leader>rr', tools.rename_file, { desc = 'Rename file' })
-for lhs, kind in pairs { ['<leader>re'] = 'refactor.extract.function', ['<leader>rf'] = 'refactor.move', ['<leader>rv'] = 'refactor.extract.variable' } do
+for lhs, kinds in pairs {
+  ['<leader>re'] = { 'refactor.extract.function' },
+  ['<leader>rf'] = { 'refactor.move' },
+  ['<leader>rv'] = { 'refactor.extract.variable', 'refactor.extract.constant' },
+} do
   map('x', lhs, function()
-    vim.lsp.buf.code_action { context = { only = { kind }, diagnostics = {} } }
-  end, { desc = 'LSP ' .. kind })
+    vim.lsp.buf.code_action { context = { only = kinds, diagnostics = {} } }
+  end, { desc = 'LSP ' .. kinds[1] })
 end
 map('n', '<leader>T', tools.toggle_term, { desc = 'Toggle terminal' })
 map('n', '<leader>/', function()

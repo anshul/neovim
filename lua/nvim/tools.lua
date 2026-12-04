@@ -39,7 +39,7 @@ function M.toggle_term()
     end
   end
   vim.cmd 'botright split | resize 15'
-  if term_buf and vim.api.nvim_buf_is_valid(term_buf) then
+  if term_buf and vim.api.nvim_buf_is_valid(term_buf) and vim.fn.jobwait({ vim.bo[term_buf].channel }, 0)[1] == -1 then
     vim.api.nvim_win_set_buf(0, term_buf)
   else
     vim.cmd.terminal()
@@ -117,6 +117,9 @@ function M.scratch()
     prompt = 'Scratch> ',
     actions = {
       default = function(selected)
+        if not selected[1] then
+          return
+        end
         local name = selected[1] == '[new]' and os.date '%Y-%m-%d-%H%M%S.md' or selected[1]
         vim.cmd('botright split ' .. vim.fn.fnameescape(dir .. '/' .. name))
         vim.api.nvim_create_autocmd({ 'BufHidden', 'BufLeave' }, {
@@ -139,6 +142,9 @@ function M.icons()
     prompt = 'Icons> ',
     actions = {
       default = function(selected)
+        if not selected[1] then
+          return
+        end
         vim.api.nvim_put({ vim.fn.strcharpart(selected[1], 0, 1) }, 'c', true, true)
       end,
     },
@@ -279,7 +285,7 @@ require('lze').load {
       dap.listeners.before.event_exited.dapui_config = dapui.close
       dapui.setup {}
       require('nvim-dap-virtual-text').setup { enabled = true }
-      require('dap-python').setup 'python3'
+      require('dap-python').setup 'debugpy-adapter'
       vim.fn.sign_define('DapBreakpoint', { text = '●', texthl = 'DapBreakpoint' })
       vim.fn.sign_define('DapBreakpointCondition', { text = '●', texthl = 'DapBreakpointCondition' })
       vim.fn.sign_define('DapLogPoint', { text = '◆', texthl = 'DapLogPoint' })

@@ -25,6 +25,9 @@ function M.projects()
     prompt = 'Projects> ',
     actions = {
       default = function(selected)
+        if not selected[1] then
+          return
+        end
         vim.cmd.tcd(selected[1])
         fzf.files()
       end,

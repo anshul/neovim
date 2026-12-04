@@ -1,7 +1,9 @@
 vim.api.nvim_create_autocmd('FileType', {
   group = vim.api.nvim_create_augroup('nvim_treesitter_start', { clear = true }),
   callback = function(args)
-    if not vim.b[args.buf].large_file then
+    if vim.b[args.buf].large_file then
+      vim.treesitter.stop(args.buf)
+    else
       pcall(vim.treesitter.start, args.buf)
     end
   end,
@@ -89,6 +91,12 @@ require('treesitter-context').setup {
   separator = '-',
   on_attach = function(bufnr)
     return vim.bo[bufnr].filetype ~= 'markdown' and not vim.b[bufnr].large_file
+  end,
+}
+
+vim.g.rainbow_delimiters = {
+  condition = function(bufnr)
+    return not vim.b[bufnr].large_file
   end,
 }
 

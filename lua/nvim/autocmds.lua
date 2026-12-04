@@ -49,7 +49,7 @@ vim.api.nvim_create_autocmd({ 'FileType' }, {
     'man',
     'oil',
     'qf',
-    'Trouble',
+    'trouble',
   },
   callback = function()
     vim.cmd [[

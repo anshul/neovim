@@ -1,6 +1,7 @@
-local nixpkgs = require(vim.g.nix_info_plugin_name)(nil, 'info', 'nixpkgs')
-
 local function bundles_ruby_lsp(root)
+  if vim.fn.executable 'bundle' == 0 then
+    return false
+  end
   for _, name in ipairs { 'Gemfile.lock', 'Gemfile' } do
     local file = io.open(root .. '/' .. name)
     if file then
@@ -23,11 +24,7 @@ local servers = {
       },
     },
   },
-  nixd = {
-    settings = {
-      nixd = { nixpkgs = { expr = ('import %q {}'):format(nixpkgs) } },
-    },
-  },
+  nixd = {},
   expert = {},
   ruby_lsp = {
     root_dir = function(bufnr, on_dir)

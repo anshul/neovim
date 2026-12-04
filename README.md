@@ -205,6 +205,7 @@ The Obsidian vault will be automatically created at `~/Documents/Obsidian` when 
 - `<leader>zz` `<leader>zt` — Zen mode and Twilight
 - `<leader>re` `<leader>rf` `<leader>rv` (visual) — LSP extract function / move / extract variable
 - `<leader>rR` `<leader>rt` `<leader>rd` `<leader>rm` — Rust runnables, testables, debuggables, expand macro
-- `<leader>ec` `<leader>et` `<leader>ef` `<leader>en` `<leader>ed` `<leader>eF` — Elixir mix compile / test / test file / test nearest / deps.get / format
+- `<leader>mc` `<leader>mt` `<leader>mD` `<leader>mf` — Elixir mix compile / test / deps.get / format
+- `<leader>tt` `<leader>tf` `<leader>ts` — neotest nearest / file / summary
 - `S` `r` `<leader><leader>` — Flash motions
 - `<leader>sr` `<leader>sR` — search and replace (GrugFar/SSR)

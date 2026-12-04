@@ -67,7 +67,7 @@
         export HOME=$TMPDIR XDG_CONFIG_HOME=$TMPDIR/config XDG_DATA_HOME=$TMPDIR/data XDG_STATE_HOME=$TMPDIR/state XDG_CACHE_HOME=$TMPDIR/cache
         cp -r ${./tests/fixtures} fixtures
         chmod -R u+w fixtures
-        SMOKE_DIR=fixtures nvim --headless -c 'luafile ${./tests/smoke.lua}' -c 'qa!' 2> stderr
+        SMOKE_DIR=fixtures nvim --headless -c 'luafile ${./tests/smoke.lua}' -c 'qa!' 2> stderr || { cat stderr; exit 1; }
         if [ -s stderr ]; then cat stderr; exit 1; fi
         nvim --headless --startuptime startup.log -c 'qa!'
         ms=$(awk '/NVIM STARTED/ {print int($1)}' startup.log)
@@ -79,7 +79,7 @@
 
     devShells = forAllSystems (pkgs: {
       default = pkgs.mkShell {
-        packages = [pkgs.just self.packages.${pkgs.system}.nvim];
+        packages = [pkgs.just];
         buildInputs = (hooks pkgs).enabledPackages;
         shellHook = (hooks pkgs).shellHook;
       };

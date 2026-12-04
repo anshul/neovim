@@ -14,7 +14,6 @@ in {
     fileset = lib.fileset.unions [./init.lua ./lua];
   }}";
   config.settings.aliases = ["vim"];
-  config.info.nixpkgs = "${pkgs.path}";
   config.hosts.python3.nvim-host.enable = false;
   config.hosts.node.nvim-host.enable = false;
   config.hosts.ruby.nvim-host.enable = false;
@@ -157,6 +156,7 @@ in {
     lazygit
     gh
     python3Packages.pylatexenc
+    python3Packages.debugpy
 
     copilot-language-server
     lua-language-server
