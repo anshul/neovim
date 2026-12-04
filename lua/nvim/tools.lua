@@ -285,7 +285,12 @@ require('lze').load {
       dap.listeners.before.event_exited.dapui_config = dapui.close
       dapui.setup {}
       require('nvim-dap-virtual-text').setup { enabled = true }
-      require('dap-python').setup 'debugpy-adapter'
+      local dap_python = require 'dap-python'
+      dap_python.setup 'debugpy-adapter'
+      dap_python.resolve_python = function()
+        local venv = vim.fs.find({ '.venv', 'venv' }, { upward = true, type = 'directory', path = vim.fn.expand '%:p:h' })[1]
+        return venv and venv .. '/bin/python' or vim.fn.exepath 'python3'
+      end
       vim.fn.sign_define('DapBreakpoint', { text = '●', texthl = 'DapBreakpoint' })
       vim.fn.sign_define('DapBreakpointCondition', { text = '●', texthl = 'DapBreakpointCondition' })
       vim.fn.sign_define('DapLogPoint', { text = '◆', texthl = 'DapLogPoint' })
@@ -324,6 +329,9 @@ require('lze').load {
     after = function()
       require('render-markdown').setup {
         preset = 'obsidian',
+        ignore = function(buf)
+          return vim.b[buf].large_file
+        end,
         heading = {
           icons = { ' ', ' ', ' ', ' ', ' ', ' ' },
           position = 'inline',
