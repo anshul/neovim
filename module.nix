@@ -120,6 +120,8 @@ in {
     data = with pkgs.vimPlugins; [
       lazydev-nvim
       crates-nvim
+      neotest
+      neotest-elixir
       trouble-nvim
       treesj
       outline-nvim

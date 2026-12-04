@@ -33,6 +33,26 @@ vim.g.rustaceanvim = {
 
 require('lze').load {
   {
+    'neotest',
+    on_require = 'neotest',
+    load = function(name)
+      vim.cmd.packadd(name)
+      vim.cmd.packadd 'neotest-elixir'
+    end,
+    after = function()
+      require('neotest').setup {
+        adapters = {
+          require 'neotest-elixir' {
+            mix_task = 'test',
+            post_process_command = function(cmd)
+              return vim.list_extend({ 'env', 'MIX_ENV=test' }, cmd)
+            end,
+          },
+        },
+      }
+    end,
+  },
+  {
     'crates.nvim',
     event = { { event = 'BufRead', pattern = 'Cargo.toml' } },
     after = function()
@@ -53,20 +73,14 @@ vim.api.nvim_create_autocmd('FileType', {
     map('<leader>mt', '<cmd>terminal mix test<cr>', 'Mix test')
     map('<leader>md', '<cmd>terminal mix deps.get<cr>', 'Mix deps.get')
     map('<leader>mf', '<cmd>terminal mix format<cr>', 'Mix format')
-    local mix_test = function(with_line)
-      return function()
-        local file = vim.api.nvim_buf_get_name(args.buf)
-        local root = vim.fs.root(args.buf, 'mix.exs') or vim.fn.getcwd()
-        local target = vim.fs.relpath(root, file) or file
-        if with_line then
-          target = target .. ':' .. vim.fn.line '.'
-        end
-        vim.cmd 'botright split | enew'
-        vim.fn.jobstart({ 'mix', 'test', target }, { term = true, cwd = root })
-      end
-    end
-    map('<leader>tt', mix_test(true), 'Run nearest test')
-    map('<leader>tf', mix_test(false), 'Run file tests')
-    map('<leader>ts', '<cmd>terminal mix test --failed<cr>', 'Rerun failed tests')
+    map('<leader>tt', function()
+      require('neotest').run.run()
+    end, 'Run nearest test')
+    map('<leader>tf', function()
+      require('neotest').run.run(vim.api.nvim_buf_get_name(args.buf))
+    end, 'Run file tests')
+    map('<leader>ts', function()
+      require('neotest').summary.toggle()
+    end, 'Toggle test summary')
   end,
 })

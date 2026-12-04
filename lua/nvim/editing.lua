@@ -85,7 +85,14 @@ local function comment_insert(key)
     local row = vim.api.nvim_win_get_cursor(0)[1]
     local line = vim.api.nvim_get_current_line()
     vim.api.nvim_win_set_cursor(0, { row, key == 'A' and math.max(#line - 1, 0) or #line:match '^%s*' })
-    local cs = vim.filetype.get_option(vim.bo.filetype, 'commentstring')
+    local ft = vim.bo.filetype
+    local ok, parser = pcall(vim.treesitter.get_parser, 0)
+    if ok and parser then
+      local pos = vim.api.nvim_win_get_cursor(0)
+      local lang = parser:language_for_range({ pos[1] - 1, pos[2], pos[1] - 1, pos[2] }):lang()
+      ft = vim.treesitter.language.get_filetypes(lang)[1] or ft
+    end
+    local cs = vim.filetype.get_option(ft, 'commentstring')
     local left, right = (cs ~= '' and cs or vim.bo.commentstring):match '^(.-)%%s(.-)$'
     if not left then
       return

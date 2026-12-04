@@ -72,12 +72,9 @@ function M.rename_file()
     if new == old then
       return
     end
-    if vim.uv.fs_stat(new) then
+    if vim.uv.fs_stat(new) or vim.fn.bufexists(new) == 1 then
       vim.notify('Already exists: ' .. new, vim.log.levels.ERROR)
       return
-    end
-    if vim.bo[buf].modified then
-      vim.cmd.write()
     end
     local params = { files = { { oldUri = vim.uri_from_fname(old), newUri = vim.uri_from_fname(new) } } }
     local clients = vim.lsp.get_clients { bufnr = buf }
@@ -89,16 +86,17 @@ function M.rename_file()
         end
       end
     end
+    vim.api.nvim_buf_call(buf, function()
+      vim.cmd 'silent write'
+    end)
     vim.fn.mkdir(vim.fs.dirname(new), 'p')
     local ok, err = vim.uv.fs_rename(old, new)
     if not ok then
       vim.notify('Rename failed: ' .. err, vim.log.levels.ERROR)
       return
     end
-    vim.api.nvim_buf_set_name(buf, new)
-    vim.api.nvim_buf_call(buf, function()
-      vim.cmd 'silent edit!'
-    end)
+    vim.cmd.edit(vim.fn.fnameescape(new))
+    vim.api.nvim_buf_delete(buf, { force = true })
     for _, client in ipairs(clients) do
       if client:supports_method 'workspace/didRenameFiles' then
         client:notify('workspace/didRenameFiles', params)

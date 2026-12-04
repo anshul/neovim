@@ -46,6 +46,7 @@ local lazy = {
   'claudecode.nvim',
   'timber-nvim',
   'crates.nvim',
+  'neotest',
   'lazydev.nvim',
 }
 local lze = require 'lze'
