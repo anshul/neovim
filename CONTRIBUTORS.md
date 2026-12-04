@@ -4,162 +4,89 @@ This file provides guidance to all human and AI agents when working with code in
 
 ## Repository Overview
 
-This is an AI-first Neovim configuration built with Nix and Lua using the nixCats framework. It's designed for use with Supermaven Pro (1M token context)
-and focuses on performance, modern development workflows, and vim aesthetics.
+An AI-first Neovim configuration built with Nix ([nix-wrapper-modules](https://github.com/nix-community/nix-wrapper-modules)) and plain Lua. It targets
+Elixir, Ruby, TypeScript, Python and Rust, uses GitHub Copilot through Neovim 0.12's built-in inline completion, and Claude Code through claudecode.nvim.
 
 ## Essential Commands
 
-### Development & Testing
-
 ```bash
-# Enter development environment (required before running tools)
-nix develop
-
-# Build and run Neovim
-just run           # or: nix run
-just build         # Build binary only
-
-# Run tests
-just test          # Run all tests with busted
-just test_unit     # Unit tests only
-just test_integration  # Integration tests
-just test_ci       # CI-safe test suite
-just test_watch    # Watch mode for TDD
-just tdd           # Continuous testing loop
-
-# Code quality (ALWAYS run before committing)
-just fix           # Format and lint all code (alejandra, stylua, prettier, markdownlint, ruff, shellcheck)
-just lint          # Run linters only
-
-# Update dependencies
-just update        # Update flake inputs
+nix develop        # dev shell with just, formatters and pre-commit hooks
+just run           # nix run .#nvim
+just build         # nix build .#nvim
+just check         # nix flake check: smoke test + formatting hooks
+just startuptime   # print startup time 5 times
+just fix           # alejandra, stylua, prettier
+just update        # nix flake update
 ```
 
-### Important Testing Notes
+### Testing
 
-- Test framework: **Busted** with **LuaJIT**
-- Test files located in `tests/` directory
-- Run formatting/linting with `just fix` after any changes
-- Never assume test commands - check `justfile` or ask user
+- `tests/smoke.lua` runs inside the built editor (`nix flake check`). It opens every file in `tests/fixtures/`, checks treesitter highlighting and core
+  keymaps, and loads every lazy plugin. Any `ERROR` notification fails the check.
+- Add a fixture to `tests/fixtures/` when adding a language, and add new lazy plugins to the list in `tests/smoke.lua`.
 
-## Architecture Overview
-
-### Directory Structure
+## Architecture
 
 ```text
-lua/nvim/              # Core Neovim configuration
-├── init.lua          # Main orchestrator, loads all modules
-├── options.lua       # Core settings (118 lines of tuned options)
-├── autocmds.lua      # Quality-of-life autocommands
-├── keymaps/          # Keyboard mappings (4 modules)
-├── lsps/             # LSP configurations and servers
-├── completions/      # blink.cmp and Supermaven Pro setup
-├── bars/             # Status/tab bars (5 variants)
-├── themes/           # Catppuccin and Rose Pine
-├── plugins/          # General utilities
-├── git/              # Git integrations (gitsigns, neogit, diffview, octo)
-├── ai/               # AI integrations (claude-code.nvim)
-├── ui/               # Visual enhancements (14 components)
-├── misc/             # Additional utilities (10 tools)
-├── literate/         # REPL integrations
-├── debug/            # DAP configurations
-└── lang/             # Language-specific (Elixir, Rust)
-
-flake.nix             # Nix flake with 14 plugin inputs
-packages.nix          # 84 LSPs/tools, 116 startup, 206+ optional plugins
-categories.nix        # nixCats plugin categorization
+flake.nix            # inputs, packages, checks, dev shell
+module.nix           # plugins (specs.start / specs.lazy) and runtime tools (LSPs, formatters, linters)
+init.lua             # leader, vim.loader, requires nvim
+lua/nvim/
+├── init.lua         # module order
+├── options.lua      # editor options
+├── theme.lua        # catppuccin
+├── ui.lua           # mini.icons/notify/indentscope/starter, diagnostics, slimline, which-key
+├── tabline.lua      # tabby
+├── folding.lua      # nvim-ufo and z-keys
+├── editing.lua      # mini.ai/surround/move/operators/pairs, flash, grapple, oil
+├── treesitter.lua   # vim.treesitter.start, textobjects, context, autotag
+├── lsp.lua          # servers, conform, nvim-lint, Copilot inline completion
+├── completion.lua   # blink.cmp, <Tab> accepts Copilot
+├── languages.lua    # rustaceanvim, crates, Elixir mix keymaps
+├── git.lua          # gitsigns, git-conflict, neogit, codediff, octo
+├── pickers.lua      # fzf-lua and custom pickers
+├── tools.lua        # lazy-loaded tools (lze specs), terminal and file helpers
+├── keymaps.lua      # all global keymaps
+└── autocmds.lua     # autocommands, large-file guard
+tests/               # smoke.lua and fixtures
 ```
 
 ### Key Technical Decisions
 
-- **Framework**: nixCats (Nix-based) with lze (lazy loading)
-- **Completion**: blink.cmp (faster than nvim-cmp)
-- **AI**: Supermaven Pro as primary, claude-code.nvim for chat
-- **Multi-tool suite**: Snacks.nvim for unified UX
-- **Theme**: Catppuccin with Rose Pine alternative
-- **Plugin count**: 16 startup, 200+ lazy-loaded
+- **Loading**: plugins a normal session uses load at startup. Only heavy, occasional tools are lazy (lze) and listed in `specs.lazy` in `module.nix`.
+- **Plugins** come from nixpkgs `vimPlugins` so they come from the binary cache. Only plugins missing from nixpkgs are flake inputs (`plugins-<name>`).
+- **Toolchains** (Elixir/Erlang, Ruby, Rust, Go, Node) are not bundled. Projects provide them; Nix tools are appended to `PATH`, so project versions win.
+- **Completion**: blink.cmp for the menu, Copilot for inline suggestions.
+- **Pickers**: fzf-lua. **Notifications/indent/dashboard/icons**: mini.nvim.
 
 ### Unique Behaviors
 
-- **Clipboard**: Uses vim local registers by default, NOT system clipboard
-  - `y`, `d`, `c` operations stay in vim
-  - `Shift+Cmd+V` / `Shift+Ctrl+V` for system paste
-  - `Cmd+Shift+C` / `Ctrl+Shift+C` for system copy
-- **Kitty terminal**: Special scrollback handling
-- **Obsidian**: Auto-creates vault at `~/Documents/Obsidian`
+- **Clipboard**: vim registers by default, not the system clipboard. `Shift+Cmd+V` / `Shift+Ctrl+V` paste and `Cmd+Shift+C` / `Ctrl+Shift+C` copy.
+- **Notifications** are also appended to `stdpath('state')/notify.log`.
+- **Obsidian**: vault at `~/Documents/Obsidian`.
 
 ## Development Guidelines
 
 ### Code Style
 
 - **Lua**: 2-space indentation, single quotes, no call parentheses (stylua.toml)
-- **Nix**: alejandra formatter
-- **All languages**: 2-space indentation
+- **Nix**: alejandra
 - **NO COMMENTS** unless explicitly requested
 
 ### Commit Standards
 
-Use Conventional Commits format:
+Use Conventional Commits: `feat:`, `fix:`, `perf:`, `refactor:`, `docs:`, `test:`, `chore:`.
 
-- `feat:` New feature/enhancement
-- `fix:` Bug fix
-- `perf:` Performance improvement
-- `refactor:` Code restructuring
-- `docs:` Documentation updates
-- `test:` Test changes
-- `chore:` Maintenance tasks
+### Common Workflows
 
-### Before Making Changes
-
-1. Always check existing patterns in neighboring files
-2. Use existing libraries/frameworks (check package.json, cargo.toml, etc.)
-3. Follow existing naming conventions and code style
-4. Run `just fix` after changes
-5. Verify with appropriate tests
-
-### Working with Plugins
-
-- Startup plugins (16): Essential, loaded immediately
-- Optional plugins (200+): Lazy-loaded on demand
-- Always verify a library exists before using it
-- Check `packages.nix` for available tools/LSPs
+- **Add a plugin**: add it to `specs.start` or `specs.lazy` in `module.nix`, configure it in the matching `lua/nvim/` module, run `just check`.
+- **Add a language**: add the server/formatter to `runtimePkgs` in `module.nix`, enable it in `lua/nvim/lsp.lua`, add a parser to the treesitter list and a
+  fixture to `tests/fixtures/`.
+- **Change keymaps**: edit `lua/nvim/keymaps.lua` (or the plugin's lze `keys`) and update the README keyboard shortcuts.
 
 ## Performance Targets
 
-- Startup time: < 100ms
-- Memory usage: < 50MB basic editing
-- LSP response: < 200ms
-- File opening: < 50ms for files under 1MB
+- Startup under 100 ms with no deferred work after the first screen.
+- File opening under 50 ms for files under 1 MB; files over 1 MB skip treesitter, folding and indent scope.
 
-## Common Workflows
-
-### Adding Language Support
-
-1. Check `lua/nvim/lsps/servers.lua` for existing LSP configs
-2. Add LSP to `packages.nix` if needed
-3. Configure in appropriate module under `lua/nvim/lang/`
-
-### Modifying Keymaps
-
-1. Check `lua/nvim/keymaps/` for the appropriate module
-2. Update keymap definition
-3. Update README.md keyboard shortcuts section
-4. Run `just fix` to format
-
-### Plugin Management
-
-1. Add to `flake.nix` inputs if external
-2. Update `packages.nix` startup/optional lists
-3. Configure in appropriate `lua/nvim/` module
-4. Test with `just test_integration`
-
-## Critical Files to Know
-
-- `lua/nvim/init.lua` - Main entry point and module loader
-- `lua/nvim/options.lua:33-50` - Unique clipboard configuration
-- `lua/nvim/completions/supermaven.lua` - AI completion setup
-- `lua/nvim/keymaps/keymaps.lua` - Core keyboard mappings
-- `justfile` - All available commands
-- `CONTRIBUTORS.md` - Development guidelines (also symlinked as AGENTS.md)
-
-> Note: This file is also symlinked as `AGENTS.md` and `CLAUDE.md` for convenience.
+> This file is also symlinked as `AGENTS.md` and `CLAUDE.md`.

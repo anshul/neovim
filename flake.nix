@@ -2,61 +2,20 @@
   description = "An opinionated AI-first Nix Neovim configuration";
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
-    nixCats.url = "github:BirdeeHub/nixCats-nvim";
-    pre-commit-hooks = {
-      url = "github:cachix/git-hooks.nix";
+    wrappers = {
+      url = "github:nix-community/nix-wrapper-modules";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    plugins-lze = {
-      url = "github:BirdeeHub/lze";
-      flake = false;
-    };
-    plugins-lzextras = {
-      url = "github:BirdeeHub/lzextras";
-      flake = false;
-    };
-    plugins-incline-nvim = {
-      url = "github:b0o/incline.nvim";
-      flake = false;
-    };
-    plugins-slimline-nvim = {
-      url = "github:sschleemilch/slimline.nvim";
-      flake = false;
-    };
-    plugins-websocket-nvim = {
-      url = "github:AbaoFromCUG/websocket.nvim";
-      flake = false;
+    git-hooks = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     plugins-possession-nvim = {
       url = "github:jedrzejboczar/possession.nvim";
       flake = false;
     };
-    plugins-reactive-nvim = {
-      url = "github:rasulomaroff/reactive.nvim";
-      flake = false;
-    };
-    plugins-colorful-winsep-nvim = {
-      url = "github:nvim-zh/colorful-winsep.nvim";
-      flake = false;
-    };
-    plugins-symbol-usage-nvim = {
-      url = "github:Wansmer/symbol-usage.nvim";
-      flake = false;
-    };
-    plugins-early-retirement-nvim = {
-      url = "github:chrisgrieser/nvim-early-retirement";
-      flake = false;
-    };
     plugins-timber-nvim = {
       url = "github:Goose97/timber.nvim";
-      flake = false;
-    };
-    plugins-maximize-nvim = {
-      url = "github:declancm/maximize.nvim";
-      flake = false;
-    };
-    plugins-claude-code-nvim = {
-      url = "github:greggh/claude-code.nvim";
       flake = false;
     };
   };
@@ -64,118 +23,66 @@
   outputs = {
     self,
     nixpkgs,
-    nixCats,
+    wrappers,
     ...
   } @ inputs: let
-    inherit (nixCats) utils;
-    luaPath = "${./.}";
-    forEachSystem = utils.eachSystem nixpkgs.lib.platforms.all;
-
-    extra_pkg_config = {
-      allowUnfree = true;
-    };
-
-    dependencyOverlays = import ./overlays inputs;
-    categoryDefinitions = import ./categories.nix inputs;
-    packageDefinitions = import ./packages.nix inputs;
-    defaultPackageName = "nvim";
-  in
-    forEachSystem (system: let
-      nixCatsBuilder =
-        utils.baseBuilder luaPath {
-          inherit nixpkgs system dependencyOverlays extra_pkg_config;
-        }
-        categoryDefinitions
-        packageDefinitions;
-      defaultPackage = nixCatsBuilder defaultPackageName;
-      pkgs = import nixpkgs {inherit system;};
-    in {
-      packages = utils.mkAllWithDefault defaultPackage;
-
-      checks = {
-        pre-commit-check = inputs.pre-commit-hooks.lib.${system}.run {
-          src = ./.;
-          hooks = {
-            ruff.enable = true;
-            shellcheck.enable = true;
-            markdownlint.enable = true;
-            alejandra.enable = true;
-            stylua.enable = true;
-            prettier.enable = true;
-          };
+    systems = ["x86_64-linux" "aarch64-linux" "aarch64-darwin"];
+    forAllSystems = f:
+      nixpkgs.lib.genAttrs systems (system:
+        f (import nixpkgs {
+          inherit system;
+          config.allowUnfree = true;
+        }));
+    module = nixpkgs.lib.modules.importApply ./module.nix inputs;
+    wrapper = wrappers.lib.evalModule module;
+    hooks = pkgs:
+      inputs.git-hooks.lib.${pkgs.system}.run {
+        src = ./.;
+        hooks = {
+          alejandra.enable = true;
+          stylua.enable = true;
+          markdownlint.enable = true;
+          prettier.enable = true;
         };
       };
+  in {
+    wrapperModules.default = module;
 
-      devShells = {
-        default = pkgs.mkShell {
-          name = defaultPackageName;
-          packages = with pkgs; [
-            # defaultPackage
-            just
-            nodejs
-            gh
-            entr # for file watching in TDD
-            luajit # lua runtime for tests
-            luajitPackages.busted # lua testing framework
-            luajitPackages.luafilesystem # required by busted
-            # Custom build command
-            (writeShellScriptBin "build" ''
-              nix build .#nvim "$@"
-            '')
-            # Custom run command
-            (writeShellScriptBin "run" ''
-              nix run .#nvim "$@"
-            '')
-          ];
-          buildInputs = self.checks.${system}.pre-commit-check.enabledPackages;
-          shellHook = ''
-            ${self.checks.${system}.pre-commit-check.shellHook}
-
-          '';
-        };
-      };
-    })
-    // (let
-      # we also export a nixos module to allow reconfiguration from configuration.nix
-      nixosModule = utils.mkNixosModules {
-        moduleNamespace = [defaultPackageName];
-        inherit
-          defaultPackageName
-          dependencyOverlays
-          luaPath
-          categoryDefinitions
-          packageDefinitions
-          extra_pkg_config
-          nixpkgs
-          ;
-      };
-      # and the same for home manager
-      homeModule = utils.mkHomeModules {
-        moduleNamespace = [defaultPackageName];
-        inherit
-          defaultPackageName
-          dependencyOverlays
-          luaPath
-          categoryDefinitions
-          packageDefinitions
-          extra_pkg_config
-          nixpkgs
-          ;
-      };
-    in {
-      # these outputs will be NOT wrapped with ${system}
-      overlays =
-        utils.makeOverlays luaPath {
-          inherit nixpkgs dependencyOverlays extra_pkg_config;
-        }
-        categoryDefinitions
-        packageDefinitions
-        defaultPackageName;
-
-      nixosModules.default = nixosModule;
-      homeModules.default = homeModule;
-
-      inherit utils nixosModule homeModule;
-      inherit (utils) templates;
+    packages = forAllSystems (pkgs: rec {
+      nvim = wrapper.config.wrap {inherit pkgs;};
+      default = nvim;
     });
+
+    overlays.default = final: _: {nvim = wrapper.config.wrap {pkgs = final;};};
+
+    nixosModules.default = wrappers.lib.getInstallModule {
+      name = "nvim";
+      value = module;
+    };
+    homeModules.default = self.nixosModules.default;
+
+    checks = forAllSystems (pkgs: {
+      pre-commit-check = hooks pkgs;
+      smoke = pkgs.runCommand "nvim-smoke" {nativeBuildInputs = [self.packages.${pkgs.system}.nvim pkgs.git];} ''
+        export HOME=$TMPDIR XDG_CONFIG_HOME=$TMPDIR/config XDG_DATA_HOME=$TMPDIR/data XDG_STATE_HOME=$TMPDIR/state XDG_CACHE_HOME=$TMPDIR/cache
+        cp -r ${./tests/fixtures} fixtures
+        chmod -R u+w fixtures
+        SMOKE_DIR=fixtures nvim --headless -c 'luafile ${./tests/smoke.lua}' -c 'qa!' 2> stderr || { cat stderr; exit 1; }
+        if [ -s stderr ]; then cat stderr; exit 1; fi
+        nvim --headless --startuptime startup.log -c 'qa!'
+        ms=$(awk '/NVIM STARTED/ {print int($1)}' startup.log)
+        echo "startup: ''${ms:-none} ms"
+        if [ -z "$ms" ] || [ "$ms" -ge 500 ]; then exit 1; fi
+        touch $out
+      '';
+    });
+
+    devShells = forAllSystems (pkgs: {
+      default = pkgs.mkShell {
+        packages = [pkgs.just];
+        buildInputs = (hooks pkgs).enabledPackages;
+        shellHook = (hooks pkgs).shellHook;
+      };
+    });
+  };
 }
