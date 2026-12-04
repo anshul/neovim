@@ -69,9 +69,6 @@ function M.rename_file()
       return
     end
     new = vim.fn.fnamemodify(new, ':p')
-    if new == old then
-      return
-    end
     if vim.uv.fs_stat(new) or vim.fn.bufexists(new) == 1 then
       vim.notify('Already exists: ' .. new, vim.log.levels.ERROR)
       return

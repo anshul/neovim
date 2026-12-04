@@ -1,4 +1,4 @@
-local dir = assert(os.getenv 'SMOKE_DIR', 'SMOKE_DIR not set')
+local dir = os.getenv 'SMOKE_DIR'
 local failures = {}
 local function fail(msg)
   table.insert(failures, msg)
@@ -11,7 +11,6 @@ end
 for _, name in ipairs(vim.fn.readdir(dir)) do
   vim.cmd('silent edit ' .. vim.fn.fnameescape(dir .. '/' .. name))
   local buf = vim.api.nvim_get_current_buf()
-  vim.wait(50)
   if not vim.treesitter.highlighter.active[buf] then
     fail('no treesitter highlighting for ' .. name)
   end

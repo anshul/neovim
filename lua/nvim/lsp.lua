@@ -64,10 +64,9 @@ vim.lsp.config('*', {
   capabilities = require('blink.cmp').get_lsp_capabilities({}, true),
 })
 
-local requires = { gopls = 'go' }
 for name, config in pairs(servers) do
   vim.lsp.config(name, config)
-  if not requires[name] or vim.fn.executable(requires[name]) == 1 then
+  if name ~= 'gopls' or vim.fn.executable 'go' == 1 then
     vim.lsp.enable(name)
   end
 end

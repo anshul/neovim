@@ -13,7 +13,6 @@ vim.api.nvim_create_autocmd({ 'CmdWinEnter' }, {
 local auto_resize_group = vim.api.nvim_create_augroup('_auto_resize', { clear = true })
 vim.api.nvim_create_autocmd({ 'VimResized' }, {
   group = auto_resize_group,
-  pattern = '*',
   command = [[
           let _auto_resize_current_tab = tabpagenr()
           tabdo wincmd =
@@ -43,14 +42,7 @@ vim.api.nvim_create_autocmd({ 'FileType' }, {
 })
 vim.api.nvim_create_autocmd({ 'FileType' }, {
   group = filetype_group,
-  pattern = {
-    'git',
-    'help',
-    'man',
-    'oil',
-    'qf',
-    'trouble',
-  },
+  pattern = { 'git', 'help', 'man', 'oil', 'qf', 'trouble' },
   callback = function()
     vim.cmd [[
       nnoremap <silent> <buffer> q :close<CR>
