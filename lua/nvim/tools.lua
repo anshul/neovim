@@ -289,7 +289,8 @@ require('lze').load {
       dap_python.setup 'debugpy-adapter'
       dap_python.resolve_python = function()
         local venv = vim.fs.find({ '.venv', 'venv' }, { upward = true, type = 'directory', path = vim.fn.expand '%:p:h' })[1]
-        return venv and venv .. '/bin/python' or vim.fn.exepath 'python3'
+        local python = venv and venv .. '/bin/python' or vim.fn.exepath 'python3'
+        return vim.fn.executable(python) == 1 and python or nil
       end
       vim.fn.sign_define('DapBreakpoint', { text = '●', texthl = 'DapBreakpoint' })
       vim.fn.sign_define('DapBreakpointCondition', { text = '●', texthl = 'DapBreakpointCondition' })
