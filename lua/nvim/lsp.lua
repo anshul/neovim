@@ -18,7 +18,12 @@ local servers = {
     },
   },
   expert = {},
-  ruby_lsp = {},
+  ruby_lsp = {
+    cmd = function(dispatchers, config)
+      local cmd = vim.fn.executable 'ruby-lsp' == 1 and { 'ruby-lsp' } or { 'bundle', 'exec', 'ruby-lsp' }
+      return vim.lsp.rpc.start(cmd, dispatchers, config and config.root_dir and { cwd = config.cmd_cwd or config.root_dir })
+    end,
+  },
   vtsls = {},
   eslint = {},
   basedpyright = { settings = { basedpyright = { analysis = { typeCheckingMode = 'standard' } } } },
@@ -45,12 +50,16 @@ vim.lsp.config('*', {
   capabilities = require('blink.cmp').get_lsp_capabilities({}, true),
 })
 
-local requires = { ruby_lsp = 'ruby-lsp', gopls = 'go' }
+local requires = { ruby_lsp = { 'ruby-lsp', 'bundle' }, gopls = { 'go' } }
 for name, config in pairs(servers) do
   if next(config) then
     vim.lsp.config(name, config)
   end
-  if not requires[name] or vim.fn.executable(requires[name]) == 1 then
+  local found = not requires[name]
+  for _, bin in ipairs(requires[name] or {}) do
+    found = found or vim.fn.executable(bin) == 1
+  end
+  if found then
     vim.lsp.enable(name)
   end
 end
@@ -59,6 +68,10 @@ vim.lsp.inline_completion.enable()
 
 vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(args)
+    local client = vim.lsp.get_client_by_id(args.data.client_id)
+    if client and client.name == 'expert' then
+      vim.keymap.set('n', 'gr', vim.lsp.buf.references, { buffer = args.buf, desc = 'Find references' })
+    end
     vim.api.nvim_buf_create_user_command(args.buf, 'Format', function()
       require('conform').format { async = true }
     end, { desc = 'Format current buffer using conform' })
@@ -92,6 +105,8 @@ require('conform').setup {
     kdl = { 'kdlfmt' },
     elixir = { 'mix' },
     heex = { 'mix' },
+    ruby = { lsp_format = 'prefer' },
+    eruby = { lsp_format = 'prefer' },
     ['_'] = { 'trim_newlines', 'trim_whitespace' },
   },
 }

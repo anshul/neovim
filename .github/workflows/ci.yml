@@ -23,8 +23,5 @@ jobs:
           name: ${{ vars.CACHIX_NAME }}
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
-      - name: Build nvim
-        run: nix build .#nvim -L
-
       - name: Flake checks (smoke test + formatting)
         run: nix flake check -L

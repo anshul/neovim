@@ -79,6 +79,33 @@ vim.keymap.set('n', '-', function()
   require('oil').open_float()
 end, { desc = 'Open oil' })
 
+local function comment_insert(key)
+  return function()
+    local left, right = vim.bo.commentstring:match '^(.-)%%s(.-)$'
+    if not left then
+      return
+    end
+    left = left:gsub('%s*$', '') .. ' '
+    right = right:gsub('^%s*', '')
+    right = right ~= '' and ' ' .. right or ''
+    local row = vim.api.nvim_win_get_cursor(0)[1]
+    local line = vim.api.nvim_get_current_line()
+    if key == 'A' then
+      vim.api.nvim_set_current_line(line .. ' ' .. left .. right)
+      vim.api.nvim_win_set_cursor(0, { row, #line + 1 + #left })
+    else
+      local indent = line:match '^%s*'
+      local target = key == 'o' and row or row - 1
+      vim.api.nvim_buf_set_lines(0, target, target, false, { indent .. left .. right })
+      vim.api.nvim_win_set_cursor(0, { target + 1, #indent + #left })
+    end
+    vim.cmd(right == '' and 'startinsert!' or 'startinsert')
+  end
+end
+vim.keymap.set('n', 'gco', comment_insert 'o', { desc = 'Comment line below' })
+vim.keymap.set('n', 'gcO', comment_insert 'O', { desc = 'Comment line above' })
+vim.keymap.set('n', 'gcA', comment_insert 'A', { desc = 'Comment at end of line' })
+
 require('inc_rename').setup { show_message = true }
 require('marks').setup { default_mappings = true }
 require('cloak').setup { enabled = true }

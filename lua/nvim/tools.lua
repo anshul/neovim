@@ -67,23 +67,54 @@ function M.rename_file()
     if not new or new == '' or new == old then
       return
     end
-    vim.fn.mkdir(vim.fs.dirname(new), 'p')
-    if vim.fn.rename(old, new) ~= 0 then
-      vim.notify('Rename failed: ' .. old, vim.log.levels.ERROR)
+    if vim.uv.fs_stat(new) then
+      vim.notify('Already exists: ' .. new, vim.log.levels.ERROR)
       return
     end
-    local buf = vim.api.nvim_get_current_buf()
-    vim.cmd.edit(vim.fn.fnameescape(new))
-    vim.api.nvim_buf_delete(buf, { force = true })
+    vim.fn.mkdir(vim.fs.dirname(new), 'p')
+    vim.cmd.saveas(vim.fn.fnameescape(new))
+    vim.fn.delete(old)
+    local old_buf = vim.fn.bufnr(old)
+    if old_buf ~= -1 then
+      vim.api.nvim_buf_delete(old_buf, { force = true })
+    end
   end)
 end
 
 function M.scratch()
-  vim.cmd 'botright new'
-  vim.bo.buftype = 'nofile'
-  vim.bo.bufhidden = 'hide'
-  vim.bo.swapfile = false
-  vim.bo.filetype = 'markdown'
+  local dir = vim.fn.stdpath 'data' .. '/scratch'
+  vim.fn.mkdir(dir, 'p')
+  local files = vim.fn.readdir(dir)
+  table.sort(files, function(a, b)
+    return a > b
+  end)
+  table.insert(files, 1, '[new]')
+  require('fzf-lua').fzf_exec(files, {
+    prompt = 'Scratch> ',
+    actions = {
+      default = function(selected)
+        local name = selected[1] == '[new]' and os.date '%Y-%m-%d-%H%M%S.md' or selected[1]
+        vim.cmd('botright split ' .. vim.fn.fnameescape(dir .. '/' .. name))
+      end,
+    },
+  })
+end
+
+function M.icons()
+  local items = {}
+  for _, category in ipairs { 'default', 'directory', 'extension', 'file', 'filetype', 'lsp', 'os' } do
+    for _, name in ipairs(MiniIcons.list(category)) do
+      table.insert(items, MiniIcons.get(category, name) .. ' ' .. category .. ': ' .. name)
+    end
+  end
+  require('fzf-lua').fzf_exec(items, {
+    prompt = 'Icons> ',
+    actions = {
+      default = function(selected)
+        vim.api.nvim_put({ vim.fn.strcharpart(selected[1], 0, 1) }, 'c', true, true)
+      end,
+    },
+  })
 end
 
 require('lze').load {

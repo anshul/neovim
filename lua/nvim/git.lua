@@ -28,7 +28,7 @@ do
   map('<leader>hp', gitsigns.preview_hunk, 'Preview hunk')
   map('<leader>hP', gitsigns.preview_hunk_inline, 'Preview hunk (inline)')
   map('<leader>hs', gitsigns.stage_hunk, 'Stage hunk')
-  map('<leader>hu', gitsigns.stage_hunk, 'Undo stage hunk')
+  map('<leader>hu', gitsigns.undo_stage_hunk, 'Undo stage hunk')
   map('<leader>hr', gitsigns.reset_hunk, 'Reset hunk')
   map('<leader>ga', gitsigns.stage_buffer, 'Stage buffer')
   map('<leader>gr', gitsigns.reset_buffer, 'Reset buffer')

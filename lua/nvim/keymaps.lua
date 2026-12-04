@@ -147,6 +147,7 @@ map('n', '<leader>tu', fzf 'undotree', { desc = 'Undo tree' })
 map('n', '<leader>th', fzf 'helptags', { desc = 'Search help' })
 map('n', '<leader>tH', fzf 'highlights', { desc = 'Search highlights' })
 map('n', '<leader>tk', fzf 'keymaps', { desc = 'Search keymaps' })
+map('n', '<leader>ti', tools.icons, { desc = 'Search icons' })
 
 map('n', '<leader>xx', '<cmd>Trouble diagnostics toggle filter.buf=0 focus=true<CR>', { desc = 'Trouble diagnostics (buffer)' })
 map('n', '<leader>xX', '<cmd>Trouble diagnostics toggle focus=true<CR>', { desc = 'Trouble diagnostics' })

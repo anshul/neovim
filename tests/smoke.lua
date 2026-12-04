@@ -55,6 +55,7 @@ for _, name in ipairs(lazy) do
   end
 end
 lze.trigger_load(lazy)
+vim.wait(200)
 
 if vim.v.errmsg ~= '' then
   fail('errmsg: ' .. vim.v.errmsg)
