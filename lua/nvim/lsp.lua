@@ -1,5 +1,4 @@
-local ok, nix_info = pcall(require, vim.g.nix_info_plugin_name or 'nix-info')
-local nixpkgs = ok and nix_info(nil, 'info', 'nixpkgs') or nil
+local nixpkgs = require(vim.g.nix_info_plugin_name)(nil, 'info', 'nixpkgs')
 
 local servers = {
   lua_ls = {
@@ -14,7 +13,7 @@ local servers = {
   },
   nixd = {
     settings = {
-      nixd = { nixpkgs = { expr = nixpkgs and ('import %q {}'):format(nixpkgs) or 'import <nixpkgs> {}' } },
+      nixd = { nixpkgs = { expr = ('import %q {}'):format(nixpkgs) } },
     },
   },
   expert = {},
@@ -58,9 +57,7 @@ vim.lsp.config('*', {
 
 local requires = { ruby_lsp = { 'ruby-lsp', 'bundle' }, gopls = { 'go' } }
 for name, config in pairs(servers) do
-  if next(config) then
-    vim.lsp.config(name, config)
-  end
+  vim.lsp.config(name, config)
   local found = not requires[name]
   for _, bin in ipairs(requires[name] or {}) do
     found = found or vim.fn.executable(bin) == 1

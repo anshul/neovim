@@ -59,7 +59,7 @@ require('mini.indentscope').setup {
   symbol = '╎',
 }
 do
-  local disabled = { 'help', 'ministarter', '', 'Outline', 'oil', 'qf', 'Trouble', 'grapple' }
+  local disabled = { 'ministarter', 'Outline', 'grapple' }
   vim.api.nvim_create_autocmd('BufWinEnter', {
     group = vim.api.nvim_create_augroup('MiniIndentScopeDisable', { clear = true }),
     callback = function(args)
@@ -110,11 +110,7 @@ do
 end
 
 local function grapple_status()
-  local ok, grapple = pcall(require, 'grapple')
-  if not ok then
-    return ''
-  end
-  local text = grapple.statusline {} or ''
+  local text = require('grapple').statusline {} or ''
   local rhs = string.sub(text, 6):gsub('%s+$', '')
   if rhs == '' then
     return ''

@@ -14,7 +14,6 @@ nix develop        # dev shell with just, formatters and pre-commit hooks
 just run           # nix run .#nvim
 just build         # nix build .#nvim
 just check         # nix flake check: smoke test + formatting hooks
-just smoke         # only the smoke test
 just startuptime   # print startup time 5 times
 just fix           # alejandra, stylua, prettier
 just update        # nix flake update

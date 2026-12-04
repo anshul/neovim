@@ -15,9 +15,6 @@ run *args:
 check:
     nix flake check -L
 
-smoke:
-    nix build .#checks.$(nix eval --raw --impure --expr builtins.currentSystem).smoke -L
-
 startuptime:
     #!/usr/bin/env bash
     nix build .#nvim

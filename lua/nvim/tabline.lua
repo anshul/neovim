@@ -19,8 +19,6 @@ local function get_session_name()
   end
 end
 
-local open_tabs = {}
-
 local tab_name = function(tab)
   local api = require 'tabby.module.api'
   local cur_win = api.get_tab_current_win(tab.id)
@@ -31,28 +29,10 @@ local tab_name = function(tab)
   local current_bufinfo = vim.fn.getbufinfo(current_bufnr)[1]
   local current_buf_name = vim.fn.fnamemodify(current_bufinfo.name, ':t')
 
-  if string.find(current_buf_name, 'NvimTree') ~= nil then
-    return '[File Explorer]'
-  end
-
   if current_buf_name == 'NeogitStatus' then
     return '[Neogit]'
   end
-
-  if open_tabs[current_bufinfo.name] == nil then
-    local project_name = vim.fn.fnamemodify(vim.fn.getcwd(), ':p:h:t')
-    open_tabs[current_bufinfo.name] = project_name
-  end
-
-  if current_buf_name == '' then
-    return '[Empty]'
-  else
-    if open_tabs[current_bufinfo.name] == nil then
-      return current_buf_name
-    end
-
-    return current_buf_name
-  end
+  return current_buf_name == '' and '[Empty]' or current_buf_name
 end
 
 local tab_count = function()

@@ -44,22 +44,11 @@ vim.api.nvim_create_autocmd({ 'FileType' }, {
 vim.api.nvim_create_autocmd({ 'FileType' }, {
   group = filetype_group,
   pattern = {
-    'alpha',
-    'dashboard',
-    'DressingSelect',
     'git',
     'help',
-    'Jaq',
-    'lir',
-    'lspinfo',
     'man',
-    'neogitstatus',
-    'netrw',
-    'notify',
     'oil',
     'qf',
-    'spectre_panel',
-    'toggleterm',
     'Trouble',
   },
   callback = function()

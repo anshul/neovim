@@ -16,7 +16,7 @@ function M.projects()
   local seen, roots = {}, {}
   for _, file in ipairs(vim.v.oldfiles) do
     local root = vim.fs.root(file, '.git')
-    if root and not seen[root] and vim.uv.fs_stat(root) then
+    if root and not seen[root] then
       seen[root] = true
       table.insert(roots, root)
     end
