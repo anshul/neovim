@@ -1,33 +1,21 @@
 # neovim
 
-An opinionated AI-first Nix Neovim config designed for use with Supermaven Pro and Claude Code. This should be easy to use, have a vim aesthetic, and be fast.
-It should also be a reasonable replacement for a well-configured VS Code / Cursor setup.
+An opinionated AI-first Nix Neovim config built for Elixir, Ruby, TypeScript, Python and Rust, with GitHub Copilot and Claude Code. It should be easy to use,
+have a vim aesthetic, and be fast. It should also be a reasonable replacement for a well-configured VS Code / Cursor setup.
 
-## AI Setup (Required)
+## AI Setup
 
-After installation, you must activate Supermaven Pro:
+Inline suggestions come from GitHub Copilot through Neovim 0.12's built-in inline completion. Sign in once:
 
-1. **Activate Pro tier**: Open Neovim and run:
+```vim
+:LspCopilotSignIn
+```
 
-   ```vim
-   :SupermavenUsePro
-   ```
+- `<Tab>` — accept the suggestion (types a normal Tab when there is none)
+- `<M-]>` / `<M-[>` — next/previous suggestion
+- `<Leader>uc` — toggle suggestions
 
-   This will open a browser window for authentication with your Supermaven account.
-
-2. **Verify activation**: Check your status with:
-
-   ```vim
-   :SupermavenStatus
-   ```
-
-   Should show "Pro" tier and "Running" status.
-
-**Note**: This configuration uses Supermaven Pro for ultra-fast AI autocomplete with 1M token context window and unlimited usage. Key bindings:
-
-- `<Tab>` - Accept full suggestion
-- `<C-k>` - Accept next word only
-- `<C-]>` - Dismiss suggestion
+Claude Code runs through [claudecode.nvim](https://github.com/coder/claudecode.nvim) and needs the `claude` CLI on your `PATH`.
 
 ## Clipboard Behavior
 
@@ -90,105 +78,25 @@ This configuration includes Obsidian.nvim for note-taking with the following fea
 
 The Obsidian vault will be automatically created at `~/Documents/Obsidian` when you first use any Obsidian command.
 
-## Plugins
+## How it is built
 
-### Startup Plugins
+- [nix-wrapper-modules](https://github.com/nix-community/nix-wrapper-modules) wraps Neovim. `module.nix` lists plugins and tools; the Lua config is plain Lua
+  under `lua/nvim/`.
+- Everything a normal session uses loads at startup. Heavy, occasional tools (DAP, Neogit, Octo, Obsidian, Iron, GrugFar, Claude Code, …) load on their key or
+  command through [lze](https://github.com/BirdeeHub/lze).
+- Language servers, formatters and linters come from Nix. Compilers and language runtimes (Elixir/Erlang, Ruby, Rust, Go, Node) come from each project's dev
+  shell; Nix tools are appended to `PATH`, so project versions win. `ruby-lsp` and `gopls` start only when the project provides `ruby-lsp` / `go`.
+- `nix flake check` builds the editor and runs `tests/smoke.lua`, which opens a file per language and checks highlighting, keymaps and every lazy plugin.
 
-- `lze`
-- `lzextras`
-- `nui-nvim`
-- `better-escape-nvim`
-- `catppuccin-nvim`
-- `rose-pine`
-- `nvim-lspconfig`
-- `nvim-treesitter.withAllGrammars`
-- `nvim-treesitter-textobjects`
-- `nvim-treesitter-context`
-- `nvim-highlight-colors`
-- `nvim-lint`
-- `nvim-web-devicons`
-- `tabby-nvim`
-- `rainbow-delimiters-nvim`
-- `vim-sleuth`
-- `vim-matchup`
-- `incline-nvim`
-- `slimline-nvim`
+## Languages
 
-### Optional/Lazy Plugins
-
-- `plenary-nvim`
-- `blink-cmp`
-- `blink-compat`
-- `friendly-snippets`
-- `lazydev-nvim`
-- `lspsaga-nvim`
-- `vim-illuminate`
-- `promise-async`
-- `nvim-ufo`
-- `conform-nvim`
-- `snacks-nvim`
-- `nvim-notify`
-- `noice-nvim`
-- `inc-rename-nvim`
-- `indent-blankline-nvim`
-- `which-key-nvim`
-- `gitsigns-nvim`
-- `diffview-nvim`
-- `neogit`
-- `octo-nvim`
-- `grapple-nvim`
-- `oil-nvim`
-- `comment-nvim`
-- `nvim-ts-context-commentstring`
-- `mini-indentscope`
-- `mini-ai`
-- `mini-animate`
-- `mini-basics`
-- `mini-files`
-- `mini-icons`
-- `mini-move`
-- `mini-operators`
-- `mini-surround`
-- `treesj`
-- `nvim-autopairs`
-- `iron-nvim`
-- `neogen`
-- `claude-code.nvim`
-- `nvim-dap`
-- `nvim-dap-ui`
-- `nvim-dap-python`
-- `nvim-dap-virtual-text`
-- `obsidian-nvim`
-- `render-markdown-nvim`
-- `ssr-nvim`
-- `grug-far-nvim`
-- `img-clip-nvim`
-- `vim-repeat`
-- `lspkind-nvim`
-- `outline-nvim`
-- `vim-tmux-navigator`
-- `trouble-nvim`
-- `todo-comments-nvim`
-- `refactoring-nvim`
-- `nvim-bqf`
-- `marks-nvim`
-- `markdown-preview-nvim`
-- `cloak-nvim`
-- `git-conflict-nvim`
-- `nvim-ts-autotag`
-- `flash-nvim`
-- `tiny-inline-diagnostic-nvim`
-- `zen-mode-nvim`
-- `twilight-nvim`
-- `smear-cursor-nvim`
-- `possession-nvim`
-- `websocket-nvim`
-- `colorful-winsep-nvim`
-- `reactive-nvim`
-- `symbol-usage-nvim`
-- `early-retirement-nvim`
-- `timber-nvim`
-- `maximize-nvim`
+| Language | Language server                    | Format / lint                                  |
+| -------- | ---------------------------------- | ---------------------------------------------- |
+| Elixir   | Expert                             | `mix format` (incl. HEEx), Credo               |
+| Ruby     | ruby-lsp (from the project bundle) | RuboCop via ruby-lsp                           |
+| TS / JS  | vtsls + ESLint                     | Biome when `biome.json` exists, else prettierd |
+| Python   | basedpyright + Ruff                | Ruff                                           |
+| Rust     | rust-analyzer via rustaceanvim     | rustfmt, Clippy                                |
 
 ## Keyboard Shortcuts
 
@@ -209,16 +117,17 @@ The Obsidian vault will be automatically created at `~/Documents/Obsidian` when 
 - `<C-d>` or `<Cmd-d>` — close buffer
 - `<C-x>` — diagnostics list
 - `<C-s>` — save file
-- `<Tab>` — accept AI suggestion (Supermaven)
+- `<Tab>` — accept Copilot suggestion
+- `<C-f>` — live grep
 - `<Leader>qb` `<Leader>qB` `<Leader>qw` `<Leader>qt` `<Leader>qa` — close buffers/windows/tabs
 - `<` / `>` in visual mode — keep selection while indenting
 - `Q` — run macro in register `q`
 
-### Snacks Pickers
+### Pickers (fzf-lua)
 
 - `<leader>ff` / `<leader>fg` / `<leader>fb` / `<leader>fp` / `<leader>fj` / `<leader>fm` — find files, git files, buffers, projects, jumps, marks
 - `<leader>sg` / `<leader>sf` / `<leader>sb` / `<leader>st` — text search
-- `<leader>tc` / `<leader>tr` / `<leader>tu` / `<leader>th` / `<leader>tH` / `<leader>ti` / `<leader>tk` / `<leader>ty` — misc pickers
+- `<leader>tc` / `<leader>tr` / `<leader>tu` / `<leader>th` / `<leader>tH` / `<leader>tk` — command history, registers, undo tree, help, highlights, keymaps
 - `<leader>ld` / `<leader>ls` — diagnostics and symbols
 - `<leader>rr` — rename file
 - `<leader>ns` — toggle scratch buffer
@@ -235,12 +144,10 @@ The Obsidian vault will be automatically created at `~/Documents/Obsidian` when 
 
 ### AI/Claude
 
-**Claude Code (claude-code.nvim)**:
-
-- `<leader>cc` — Open Claude chat interface
-- `<leader>ci` — Claude implement
-- `<leader>cx` — Cancel Claude request
-- `<leader>cc` (visual mode) — Claude code with selection
+- `<leader>cc` — toggle Claude Code
+- `<leader>cc` (visual mode) — send selection to Claude
+- `<leader>ci` — add current file to Claude
+- `<leader>ca` / `<leader>cx` — accept / reject Claude's diff
 
 ### Debugging (DAP)
 
@@ -253,8 +160,8 @@ The Obsidian vault will be automatically created at `~/Documents/Obsidian` when 
 ### File Explorer & Files
 
 - `-` — open Oil file explorer
-- `<leader>/` — open mini.files for current file
-- Inside mini.files: `g.` toggle dotfiles, `<C-x>` split, `<C-v>` vsplit, `<C-t>` tab split
+- `<leader>/` — open Oil at the current file's directory
+- Inside Oil: `<C-x>` split, `<C-v>` vsplit
 
 ### Git
 
@@ -262,7 +169,8 @@ The Obsidian vault will be automatically created at `~/Documents/Obsidian` when 
 - `<leader>hp` `<leader>hP` `<leader>hs` `<leader>hu` `<leader>hr` — hunk actions
 - `<leader>ga` `<leader>gr` — stage/reset buffer
 - `<leader>gg` `<leader>gc` — Neogit
-- `<leader>gd` — open Diffview
+- `<leader>gd` — open CodeDiff
+- `<leader>gb` — blame line
 - `<leader>gl` — LazyGit
 - `<leader>go` — open in browser
 
@@ -274,7 +182,7 @@ The Obsidian vault will be automatically created at `~/Documents/Obsidian` when 
 
 ### Indentation & Folding
 
-- `<leader>ii` — toggle indent guides
+- `<leader>ii` — toggle indent scope
 - `zR` `zM` `zK` — open/close folds via ufo.nvim
 - `z1` `z2` `z3` `z4` `z5` — close folds at specific levels (1-5)
 - `zz` — toggle fold under cursor
@@ -295,5 +203,8 @@ The Obsidian vault will be automatically created at `~/Documents/Obsidian` when 
 - `<leader>wm` — maximize window
 - `gll` `gls` — insert log statements (timber)
 - `<leader>zz` `<leader>zt` — Zen mode and Twilight
+- `<leader>re` `<leader>rf` `<leader>rv` (visual) — LSP extract function / move / extract variable
+- `<leader>rR` `<leader>rt` `<leader>rd` `<leader>rm` — Rust runnables, testables, debuggables, expand macro
+- `<leader>ec` `<leader>et` `<leader>ef` `<leader>en` `<leader>ed` `<leader>eF` — Elixir mix compile / test / test file / test nearest / deps.get / format
 - `S` `r` `<leader><leader>` — Flash motions
 - `<leader>sr` `<leader>sR` — search and replace (GrugFar/SSR)

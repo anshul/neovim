@@ -7,32 +7,24 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Setup Nix
-        uses: cachix/install-nix-action@v27
+      - uses: cachix/install-nix-action@v31
         with:
           extra_nix_config: |
-            experimental-features = nix-command flakes
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup Cachix
-        uses: cachix/cachix-action@v15
+      - uses: cachix/cachix-action@v16
+        if: ${{ vars.CACHIX_NAME != '' }}
         with:
-          name: nix-community
-          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
-        if: ${{ secrets.CACHIX_AUTH_TOKEN != '' }}
+          name: ${{ vars.CACHIX_NAME }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
-      - name: Check flake
-        run: nix flake check
+      - name: Build nvim
+        run: nix build .#nvim -L
 
-      - name: Run tests
-        run: nix develop --command just test_ci
-
-      - name: Run linting
-        run: nix develop --command just lint
+      - name: Flake checks (smoke test + formatting)
+        run: nix flake check -L

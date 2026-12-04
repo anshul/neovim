@@ -21,10 +21,8 @@ vim.api.nvim_create_autocmd({ 'VimResized' }, {
         ]],
 })
 
--- Consolidated FileType autocmds
 local filetype_group = vim.api.nvim_create_augroup('_filetype_sane_defaults', { clear = true })
 
--- Language-specific indentation overrides
 vim.api.nvim_create_autocmd({ 'FileType' }, {
   group = filetype_group,
   pattern = { 'go' },
@@ -65,12 +63,10 @@ vim.api.nvim_create_autocmd({ 'FileType' }, {
     'Trouble',
   },
   callback = function()
-    -- Quick close with 'q' and remove from buffer list
     vim.cmd [[
       nnoremap <silent> <buffer> q :close<CR>
       set nobuflisted
     ]]
-    -- Disable mini-indentscope for helper buffers
     vim.b.miniindentscope_disable = true
   end,
 })
@@ -79,39 +75,19 @@ vim.api.nvim_create_autocmd({ 'WinEnter', 'WinNew' }, {
   callback = function()
     local win = vim.api.nvim_get_current_win()
     local config = vim.api.nvim_win_get_config(win)
-    -- Only adjust floating windows (those with a non-empty 'relative' field)
     if config.relative ~= '' then
       vim.api.nvim_set_option_value('winblend', 0, { win = win })
     end
   end,
 })
 
--- Large file performance guard
-vim.api.nvim_create_autocmd({ 'BufReadPre' }, {
+vim.api.nvim_create_autocmd('BufReadPre', {
   callback = function(args)
-    local buf = args.buf
-    local line_count = vim.api.nvim_buf_line_count(buf)
-
-    if line_count > 5000 then
-      -- Disable performance-heavy plugins for large files
-      vim.b[buf].large_file = true
-
-      -- Disable illuminate
-      vim.b[buf].illuminate_disable = true
-
-      -- Disable indent_blankline
-      vim.b[buf].indent_blankline_enabled = false
-
-      -- Disable matchup
-      vim.b[buf].matchup_matchparen_enabled = 0
-
-      -- Disable symbol-usage
-      vim.b[buf].symbol_usage_disable = true
-
-      -- Disable ufo folding
-      vim.b[buf].ufo_disable = true
-
-      vim.notify(string.format('Large file detected (%d lines). Performance optimizations applied.', line_count), vim.log.levels.INFO)
+    local stat = vim.uv.fs_stat(args.match)
+    if stat and stat.size > 1024 * 1024 then
+      vim.b[args.buf].large_file = true
+      vim.b[args.buf].miniindentscope_disable = true
+      vim.notify(('Large file (%d KB): treesitter and folding disabled'):format(stat.size / 1024))
     end
   end,
 })
