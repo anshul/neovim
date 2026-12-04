@@ -51,13 +51,13 @@ This design keeps your vim operations local while providing explicit shortcuts f
 Run the configuration without adding it to your setup:
 
 ```bash
-nix run github:anshul/neovim#nvim
+nix run github:anshul/neovim
 ```
 
 From a local checkout you can instead execute:
 
 ```bash
-nix run .#nvim
+nix run
 ```
 
 ## Installation

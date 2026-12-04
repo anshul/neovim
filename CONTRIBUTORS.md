@@ -16,7 +16,7 @@ and focuses on performance, modern development workflows, and vim aesthetics.
 nix develop
 
 # Build and run Neovim
-just run           # or: nix run .#nvim
+just run           # or: nix run
 just build         # Build binary only
 
 # Run tests

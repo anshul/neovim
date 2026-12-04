@@ -27,7 +27,7 @@ require('lze').load {
             path = '~/Documents/Obsidian',
           },
         },
-        new_notes_location = 'root',
+        new_notes_location = 'notes_subdir',
         link = { style = 'wiki' },
         note_id_func = function(title)
           if title and title ~= '' then
@@ -47,12 +47,7 @@ require('lze').load {
           time_format = '%H:%M',
           substitutions = {},
         },
-        completion = {
-          min_chars = 2,
-          nvim_cmp = false,
-          blink = true,
-        },
-        picker = { name = 'snacks.pick' },
+        picker = { name = 'snacks.picker' },
         ui = { enable = false },
         attachments = {
           folder = 'Atlas/Utilities/Attachments',
